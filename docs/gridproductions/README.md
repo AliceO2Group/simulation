@@ -28,6 +28,7 @@ The CPU limit for tests or productions without Physics board approval is 1d@10kC
 
 The generator configuration of a request belongs to the PWG that asks for it.
 The PWG writes it, keeps it in O2DPG under `MC/config/<PWG>/`, and tests it before the request is made.
+This is the Run 3 MC request policy agreed between DPG, Physics Board and WP12, presented at the [Physics Forum of 17 January 2024](https://indico.cern.ch/event/1360231/contributions/5726363/) (slide 12).
 
 The O2DPG CI test of an `ini` file (see [generator tests](../generators/generatorconfig.md#generator-tests)) is not enough.
 It generates only a few events (`#NEV_TEST>`) and runs without transport (`o2-sim --noGeant`).
