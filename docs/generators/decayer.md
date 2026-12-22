@@ -5,7 +5,7 @@ title: Decays before transport
 
 # Decays before transport
 
-Particles that leave the generator undecayed, for example charm baryons from an event pool or particles left by an external generator, are by default decayed during the Geant4 transport. Geant4 either uses its own decay tables or hands the particle to Pythia8 as the VMC external decayer (`DecayerPythia8`).
+Particles that leave the generator undecayed, for example charm baryons from an event pool or particles left by an external generator, are by default decayed during the Geant4 transport, provided Geant4 knows them. Geant4 either uses its own decay tables or hands the particle to Pythia8 as the VMC external decayer (`DecayerPythia8`). Particles that Geant4 does not know are not transported at all (see [below](#particles-unknown-to-geant4)).
 
 In the second case Geant4 takes over only the final-state particles of the decay chain. The final state and its kinematics are correct, but every intermediate state that Pythia8 decays inside the call is missing from the MC truth. For example, Ξc⁺ → Ξ(1530)⁰ π⁺ with Ξ(1530)⁰ → Ξ⁻ π⁺ is recorded as a three-body decay Ξc⁺ → Ξ⁻ π⁺ π⁺, and Ξc⁺ → p K̄*⁰ or Ξc⁺ → p φ appear as p K π and p K K. Resonant and non-resonant contributions can then not be told apart in the MC truth. Charm and beauty hadrons that reach Geant4 without the external decayer are decayed with simple placeholder decays.
 
@@ -15,7 +15,7 @@ The `EventDecayer` decays such particles with Pythia8 as a step of the event gen
 
 ## Usage
 
-The step is available in AliceO2 from [PR 15995](https://github.com/AliceO2Group/AliceO2/pull/15995) on. It is off by default and is switched on with `EventDecayer.enable=true`. It then runs for every generator, including the replay of event pools and of Kine files:
+The step is available in AliceO2 from [PR 15995](https://github.com/AliceO2Group/AliceO2/pull/15995) on, that is from the O2 tag `daily-20261023` on. It is off by default and is switched on with `EventDecayer.enable=true`. It then runs for every generator, including the replay of event pools and of Kine files:
 
 ```bash
 # event pool with undecayed signals, decayed with a request-specific Pythia8 config
@@ -56,6 +56,37 @@ The same keys also allow decaying such particles in the generator, by setting `m
 The default `skipPdg` holds the resonances for which O2 defines its own Geant4 decay modes (`115 225 335 10221 10331 20223 20333 102132 102134 9010221`, among them Λ(1520) and f0(980)). They are kept in the MC truth but decayed by Geant4. A request that wants Pythia8 to decay them overrides the list.
 
 At the end of the run the step prints a summary: decayed and failed decays per species, PDG codes unknown to `O2DatabasePDG` (or to the Geant4 table, if given), and lifetimes that differ from Geant4 by more than 1%.
+
+## Particles unknown to Geant4
+
+Some generators, for example AMPT, write out short-lived hadrons without decaying them (D*, Ds*, B*, Σc, Ξ'c, ...). If Geant4 has no definition for one of them, as for Ξ'c, Geant4 skips the particle with a warning
+
+```
+TG4PrimaryGeneratorAction::CheckParticleDefinition() failed for Xi'_c0_bar  pdgEncoding=-4312.
+```
+
+and o2-sim then stops at the end of the event with
+
+```
+[FATAL] Inconsistency in primary particles treated 428 vs expected 429
+```
+
+The fix is to decay these particles before transport: enable the step in the `ini` file of the generator, as done for AMPT in [O2DPG PR 2596](https://github.com/AliceO2Group/O2DPG/pull/2596):
+
+```ini
+[EventDecayer]
+enable=true
+```
+
+Such particles may be rare, so a short test can miss them. The step can list every species left for transport that Geant4 does not know, from a run without transport, which costs only the event generation:
+
+```bash
+o2-sim-g4-particle-table --output g4table.txt
+o2-sim -g <generator> --noGeant -n 500 --configFile <path/to/config.ini> \
+  --configKeyValues "EventDecayer.enable=true;EventDecayer.g4ParticleTable=g4table.txt"
+```
+
+The summary at the end of the server log (`o2sim_serverlog`) then has one warning line per such species. Species that o2-sim defines for Geant4 itself at run time, such as hypernuclei, are listed too and are fine; any other entry needs a decision before a production.
 
 ## Things to know
 

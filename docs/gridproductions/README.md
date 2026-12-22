@@ -24,6 +24,28 @@ Note that a ticket is also needed for test requests, no mail requests will be ac
 Productions may need to be approved by the Physics Board depending on resource usage.
 The CPU limit for tests or productions without Physics board approval is 1d@10kCPUs.
 
+### Before requesting a production
+
+The generator configuration of a request belongs to the PWG that asks for it.
+The PWG writes it, keeps it in O2DPG under `MC/config/<PWG>/`, and tests it before the request is made.
+
+The O2DPG CI test of an `ini` file (see [generator tests](../generators/generatorconfig.md#generator-tests)) is not enough.
+It generates only a few events (`#NEV_TEST>`) and runs without transport (`o2-sim --noGeant`).
+It cannot catch a problem that shows up only in Geant4 or only in rare events, such as a particle that Geant4 does not know.
+
+Before opening the ticket, please:
+
+* run the configuration with the software version you request, with transport, for example
+  ```
+  o2-sim -n <N> -j <workers> --configFile <path/to/config.ini>
+  ```
+  or the full chain with [o2dpg_sim_workflow.py](../o2dpgworkflow/README.md),
+* use enough events to see rare species. A run with transport is expensive for heavy ions, so add a generator-level run of a few hundred events (`--noGeant`) that lists every particle left for transport that Geant4 does not know, using the Geant4 particle table check of the [decay step](../generators/decayer.md#configuration),
+* check the logs for warnings and errors, not only the exit code. If the generator leaves short-lived particles undecayed, enable the [decay step before transport](../generators/decayer.md),
+* write in the ticket which configuration and software version you tested, how many events, and where the output and logs are (for instance a GRID or EOS directory).
+
+The DPG will ask for this test if it is missing, and a request might stay on hold until the requester provides it and answers the questions in the ticket.
+
 ## Personal (development or test) productions
 
 Each member of the ALICE collaboration has a personal compute quota and one can submit jobs spanning

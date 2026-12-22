@@ -163,6 +163,8 @@ For a test example, please refer to [this test](https://github.com/AliceO2Group/
 
 **Note** that the tests are also triggered when macros mentioned in some configuration file are changed or when a test itself changes.
 
+**Note** that this test checks the generator output only, without transport. It does not replace the test with transport that is needed before a production request, see [MC GRID productions](../gridproductions/README.md#before-requesting-a-production).
+
 ### Run the test locally
 
 You do not have to wait for the CI but you can make sure that everything is working already on your development machine if possible. To do so, you have to have an appropriate software environment loaded;
